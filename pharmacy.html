@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pharmacy Inventory System</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+font-family: Arial, sans-serif;
+background: #f1f5f9;
+margin: 0;
+color: #1e293b;
+}
+
+header {
+background: #087f8c;
+color: white;
+text-align: center;
+padding: 22px 12px;
+}
+
+header h1 { margin: 0 0 8px; }
+header p { margin: 0; }
+
+.container {
+max-width: 1150px;
+margin: 20px auto;
+padding: 0 14px;
+}
+
+.card {
+background: white;
+padding: 18px;
+margin-bottom: 18px;
+border-radius: 10px;
+box-shadow: 0 2px 8px #00000010;
+}
+
+h2 {
+color: #087f8c;
+margin-top: 0;
+font-size: 20px;
+}
+
+.form-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+gap: 12px;
+}
+
+input, button {
+width: 100%;
+padding: 11px;
+border-radius: 6px;
+font-size: 14px;
+}
+
+input {
+border: 1px solid #cbd5e1;
+margin-top: 5px;
+}
+
+button {
+border: none;
+background: #087f8c;
+color: white;
+cursor: pointer;
+margin-top: 10px;
+font-weight: bold;
+}
+
+button:hover { opacity: .88; }
+
+.secondary { background: #475569; }
+.warning { background: #d97706; }
+.danger { background: #dc2626; }
+.success { background: #15803d; }
+
+.button-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+gap: 8px;
+}
+
+.button-grid button { margin-top: 0; }
+
+.stats {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+gap: 12px;
+margin-bottom: 18px;
+}
+
+.stat {
+background: white;
+padding: 18px;
+border-radius: 10px;
+border-left: 5px solid #087f8c;
+}
+
+.stat strong {
+display: block;
+font-size: 25px;
+margin-top: 8px;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+width: 100%;
+border-collapse: collapse;
+min-width: 850px;
+}
+
+th, td {
+border-bottom: 1px solid #e2e8f0;
+padding: 11px;
+text-align: left;
+font-size: 13px;
+}
+
+th { background: #e6f4f4; }
+
+.status {
+padding: 5px 8px;
+border-radius: 5px;
+font-weight: bold;
+display: inline-block;
+}
+
+.ok { background: #dcfce7; color: #166534; }
+.low { background: #fef3c7; color: #92400e; }
+.expiring { background: #ffedd5; color: #9a3412; }
+.expired { background: #fee2e2; color: #991b1b; }
+
+#output {
+white-space: pre-wrap;
+overflow-wrap: anywhere;
+background: #f8fafc;
+padding: 12px;
+border-radius: 6px;
+min-height: 45px;
+}
+
+.notice {
+padding: 12px;
+margin: 8px 0;
+border-radius: 6px;
+}
+
+.notice-red { background: #fee2e2; }
+.notice-yellow { background: #fef3c7; }
+.notice-green { background: #dcfce7; }
+
+small { color: #64748b; }
+
+@media (max-width: 500px) {
+header h1 { font-size: 22px; }
+.card { padding: 13px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Pharmacy Inventory System</h1>
+<p>Medicine Stock, Batch Expiration and Restock Monitoring</p>
+</header>
+
+<div class="container">
+
+<div class="stats">
+<div class="stat">
+Total Batches
+<strong id="totalBatches">0</strong>
+</div>
+<div class="stat">
+Different Medicines
+<strong id="totalMedicines">0</strong>
+</div>
+<div class="stat">
+Low-Stock Medicines
+<strong id="lowCount">0</strong>
+</div>
+<div class="stat">
+Expiry Alerts
+<strong id="expiryCount">0</strong>
+</div>
+</div>
+
+<section class="card">
+<h2>1. Add Medicine</h2>
+<div class="form-grid">
+<label>Medicine Name
+<input id="name" placeholder="e.g. Paracetamol">
+</label>
+<label>Product Code
+<input id="code" placeholder="e.g. MED001">
+</label>
+<label>Initial Quantity
+<input id="qty" type="number" min="0" placeholder="Quantity">
+</label>
+<label>Price per Unit
+<input id="price" type="number" min="0" step="0.01" placeholder="Price">
+</label>
+<label>Expiration Date
+<input id="expiry" type="date">
+</label>
+</div>
+<button onclick="addMedicine()">Add Medicine</button>
+</section>
+
+<section class="card">
+<h2>2. Add Stock / New Batch</h2>
+<p><small>Use this when new stock arrives. Each batch can have its own expiration date.</small></p>
+<div class="form-grid">
+<label>Existing Product Code
+<input id="stockCode" placeholder="e.g. MED001">
+</label>
+<label>Quantity Received
+<input id="stockQty" type="number" min="1" placeholder="Quantity">
+</label>
+<label>New Batch Expiration Date
+<input id="stockExpiry" type="date">
+</label>
+</div>
+<button onclick="addStock()">Add New Stock Batch</button>
+</section>
+
+<section class="card">
+<h2>3. Update Batch Stock</h2>
+<div class="form-grid">
+<label>Product Code
+<input id="updateCode" placeholder="Product code">
+</label>
+<label>Batch Expiration Date
+<input id="updateExpiry" type="date">
+</label>
+<label>New Quantity
+<input id="newQty" type="number" min="0" placeholder="New quantity">
+</label>
+</div>
+<button onclick="updateStock()">Update Stock</button>
+</section>
+
+<section class="card">
+<h2>4. Search and Inventory Tools</h2>
+<label>Search by Medicine Name or Product Code
+<input id="search" placeholder="Type medicine name or code"
+onkeydown="if(event.key==='Enter') searchMedicine()">
+</label>
+<div class="button-grid" style="margin-top:12px">
+<button onclick="searchMedicine()">Search</button>
+<button onclick="displayAll()" class="secondary">Display All</button>
+<button onclick="lowStock()" class="warning">Low Stock</button>
+<button onclick="sortExpiry()" class="secondary">Sort by Expiry</button>
+<button onclick="expiryAlerts()" class="danger">Expiry Alerts</button>
+<button onclick="notifications()" class="success">View Notifications</button>
+</div>
+</section>
+
+<section class="card">
+<h2>5. Restock Request Queue</h2>
+<p><small>Set the expiration date for the incoming stock when creating a request.</small></p>
+<div class="form-grid">
+<label>Product Code
+<input id="requestCode" placeholder="Product code">
+</label>
+<label>Requested Quantity
+<input id="requestQty" type="number" min="1" placeholder="Quantity">
+</label>
+<label>Incoming Stock Expiration
+<input id="requestExpiry" type="date">
+</label>
+</div>
+<div class="button-grid">
+<button onclick="addRequest()">Add Restock Request</button>
+<button onclick="processRequest()" class="success">Process Next Request</button>
+<button onclick="viewRequests()" class="secondary">View Requests</button>
+</div>
+</section>
+
+<section class="card">
+<h2>6. Inventory Records</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Batch ID</th>
+<th>Medicine</th>
+<th>Product Code</th>
+<th>Quantity</th>
+<th>Unit Price</th>
+<th>Expiration Date</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="inventoryTable"></tbody>
+</table>
+</div>
+</section>
+
+<section class="card">
+<h2>7. Notifications and Output</h2>
+<div id="notificationsPanel"></div>
+<div id="output">Welcome! Your inventory records will appear here.</div>
+<button onclick="clearOutput()" class="secondary">Clear Output</button>
+</section>
+
+<p><small>Demo version: data is stored temporarily and resets when the page is refreshed.</small></p>
+
+</div>
+
+<script>
+class Node {
+constructor(id, name, code, qty, price, expiry) {
+this.id = id;
+this.name = name;
+this.code = code;
+this.qty = qty;
+this.price = price;
+this.expiry = expiry;
+this.next = null;
+}
+}
+
+class Inventory {
+constructor() {
+this.head = null;
+this.nextId = 1;
+}
+
+add(name, code, qty, price, expiry) {
+const node = new Node(
+this.nextId++, name, code, qty, price, expiry
+);
+
+if (!this.head) {
+this.head = node;
+} else {
+let current = this.head;
+while (current.next) current = current.next;
+current.next = node;
+}
+
+return node;
+}
+
+all() {
+const items = [];
+let current = this.head;
+
+while (current) {
+items.push(current);
+current = current.next;
+}
+
+return items;
+}
+
+findCode(code) {
+return this.all().filter(
+m => m.code.toLowerCase() === code.toLowerCase()
+);
+}
+
+findBatch(code, expiry) {
+return this.all().find(m =>
+m.code.toLowerCase() === code.toLowerCase() &&
+m.expiry === expiry
+);
+}
+
+remove(id) {
+if (!this.head) return false;
+
+if (this.head.id === id) {
+this.head = this.head.next;
+return true;
+}
+
+let current = this.head;
+
+while (current.next) {
+if (current.next.id === id) {
+current.next = current.next.next;
+return true;
+}
+current = current.next;
+}
+
+return false;
+}
+}
+
+const inventory = new Inventory();
+const requests = [];
+
+// Sample medicines
+inventory.add("Paracetamol", "MED001", 100, 5.50, "2026-12-07");
+inventory.add("Paracetamol", "MED001", 40, 5.50, "2027-04-15");
+inventory.add("Vitamin C", "MED002", 50, 8.00, "2027-10-15");
+inventory.add("Amoxicillin", "MED003", 15, 12.00, "2027-08-20");
+
+function el(id) {
+return document.getElementById(id);
+}
+
+function message(text) {
+el("output").textContent = text;
+}
+
+function validQty(value, minimum = 0) {
+return value !== "" &&
+Number.isInteger(Number(value)) &&
+Number(value) >= minimum;
+}
+
+function validPrice(value) {
+return value !== "" &&
+Number.isFinite(Number(value)) &&
+Number(value) >= 0;
+}
+
+function addMedicine() {
+const name = el("name").value.trim();
+const code = el("code").value.trim();
+const qty = el("qty").value;
+const price = el("price").value;
+const expiry = el("expiry").value;
+
+if (!name || !code || !validQty(qty) ||
+!validPrice(price) || !expiry) {
+alert("Please complete all fields correctly.");
+return;
+}
+
+if (inventory.findCode(code).length) {
+alert("This product code already exists. Use Add Stock / New Batch.");
+return;
+}
+
+inventory.add(name, code, Number(qty), Number(price), expiry);
+
+["name", "code", "qty", "price", "expiry"].forEach(id => {
+el(id).value = "";
+});
+
+render();
+message("Medicine added successfully.");
+}
+
+function addStock() {
+const code = el("stockCode").value.trim();
+const qty = el("stockQty").value;
+const expiry = el("stockExpiry").value;
+
+if (!code || !validQty(qty, 1) || !expiry) {
+alert("Enter product code, quantity, and expiration date.");
+return;
+}
+
+const batches = inventory.findCode(code);
+
+if (!batches.length) {
+message("Medicine not found. Add it first.");
+return;
+}
+
+const sameBatch = inventory.findBatch(code, expiry);
+
+if (sameBatch) {
+sameBatch.qty += Number(qty);
+} else {
+const original = batches[0];
+
+inventory.add(
+original.name,
+original.code,
+Number(qty),
+original.price,
+expiry
+);
+}
+
+["stockCode", "stockQty", "stockExpiry"].forEach(id => {
+el(id).value = "";
+});
+
+render();
+message("Stock added successfully. Each batch keeps its own expiry date.");
+}
+
+function updateStock() {
+const code = el("updateCode").value.trim();
+const expiry = el("updateExpiry").value;
+const qty = el("newQty").value;
+
+if (!code || !expiry || !validQty(qty)) {
+alert("Enter product code, batch expiration date, and quantity.");
+return;
+}
+
+const batch = inventory.findBatch(code, expiry);
+
+if (!batch) {
+message("Batch not found. Check the product code and expiration date.");
+return;
+}
+
+batch.qty = Number(qty);
+render();
+message("Stock quantity updated.");
+}
+
+function getExpiryStatus(medicine) {
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+const expiryDate = new Date(medicine.expiry + "T00:00:00");
+
+if (expiryDate < today) return "Expired";
+
+const threeMonthsLater = new Date(today);
+threeMonthsLater.setMonth(threeMonthsLater.getMonth() + 3);
+
+if (expiryDate <= threeMonthsLater) return "Expiring Soon";
+
+return "Good";
+}
+
+function getStatusHTML(medicine) {
+const expiryStatus = getExpiryStatus(medicine);
+
+if (expiryStatus === "Expired") {
+return '<span class="status expired">Expired</span>';
+}
+
+if (expiryStatus === "Expiring Soon") {
+return '<span class="status expiring">Expiring Soon</span>';
+}
+
+if (medicine.qty <= 20) {
+return '<span class="status low">Low Stock</span>';
+}
+
+return '<span class="status ok">Good</span>';
+}
+
+function escapeHTML(value) {
+return String(value).replace(/[&<>"']/g, char => ({
+"&": "&amp;",
+"<": "&lt;",
+">": "&gt;",
+'"': "&quot;",
+"'": "&#39;"
+})[char]);
+}
+
+function render(records = inventory.all()) {
+const tbody = el("inventoryTable");
+tbody.innerHTML = "";
+
+records.forEach(m => {
+const row = document.createElement("tr");
+
+row.innerHTML = `
+<td>${m.id}</td>
+<td>${escapeHTML(m.name)}</td>
+<td>${escapeHTML(m.code)}</td>
+<td>${m.qty}</td>
+<td>₱${m.price.toFixed(2)}</td>
+<td>${escapeHTML(m.expiry)}</td>
+<td>${getStatusHTML(m)}</td>
+<td>
+<button class="danger" style="margin:0;width:auto"
+onclick="deleteBatch(${m.id})">Delete</button>
+</td>
+`;
+
+tbody.appendChild(row);
+});
+
+const all = inventory.all();
+const uniqueCodes = new Set(all.map(m => m.code));
+
+const lowCodes = new Set(
+all.filter(m => m.qty <= 20).map(m => m.code)
+);
+
+const expiryItems = all.filter(m =>
+getExpiryStatus(m) !== "Good"
+);
+
+el("totalBatches").textContent = all.length;
+el("totalMedicines").textContent = uniqueCodes.size;
+el("lowCount").textContent = lowCodes.size;
+el("expiryCount").textContent = expiryItems.length;
+
+renderNotifications();
+}
+
+function deleteBatch(id) {
+const batch = inventory.all().find(m => m.id === id);
+if (!batch) return;
+
+if (!confirm(
+"Delete batch " + id + " of " + batch.name +
+" expiring " + batch.expiry + "?"
+)) return;
+
+inventory.remove(id);
+render();
+message("Batch deleted.");
+}
+
+function displayAll() {
+render();
+message("Displaying all inventory batches.");
+}
+
+function searchMedicine() {
+const term = el("search").value.trim().toLowerCase();
+
+if (!term) {
+message("Enter a medicine name or product code.");
+return;
+}
+
+const results = inventory.all().filter(m =>
+m.name.toLowerCase().includes(term) ||
+m.code.toLowerCase().includes(term)
+);
+
+render(results);
+message(results.length
+? "Found " + results.length + " batch(es)."
+: "No medicine found.");
+}
+
+function lowStock() {
+const all = inventory.all();
+const totals = {};
+
+all.forEach(m => {
+totals[m.code] = (totals[m.code] || 0) + m.qty;
+});
+
+const codes = Object.keys(totals).filter(
+code => totals[code] <= 20
+);
+
+const results = all.filter(m => codes.includes(m.code));
+
+render(results);
+
+message(results.length
+? "LOW STOCK MEDICINES (20 units or fewer in total)\n" +
+codes.map(code => code + ": " + totals[code] + " units").join("\n")
+: "No low-stock medicines.");
+}
+
+function sortExpiry() {
+const results = inventory.all().sort(
+(a, b) => a.expiry.localeCompare(b.expiry)
+);
+
+render(results);
+message("Batches sorted by expiration date.");
+}
+
+function expiryAlerts() {
+const results = inventory.all().filter(
+m => getExpiryStatus(m) !== "Good"
+).sort((a, b) => a.expiry.localeCompare(b.expiry));
+
+render(results);
+
+if (!results.length) {
+message("No expired medicines or batches expiring within 3 months.");
+return;
+}
+
+message("EXPIRY ALERTS\n" + results.map(m =>
+m.name + " (" + m.code + ")" +
+" | Qty: " + m.qty +
+" | Expiry: " + m.expiry +
+" | Status: " + getExpiryStatus(m)
+).join("\n"));
+}
+
+function renderNotifications() {
+const panel = el("notificationsPanel");
+const all = inventory.all();
+
+const expired = all.filter(
+m => getExpiryStatus(m) === "Expired"
+);
+
+const expiring = all.filter(
+m => getExpiryStatus(m) === "Expiring Soon"
+);
+
+const totals = {};
+
+all.forEach(m => {
+totals[m.code] = (totals[m.code] || 0) + m.qty;
+});
+
+const low = Object.keys(totals).filter(
+code => totals[code] <= 20
+);
+
+let html = "";
+
+if (expired.length) {
+html += '<div class="notice notice-red"><strong>Expired batches</strong><br>';
+html += expired.map(m =>
+escapeHTML(m.name) + " (" + escapeHTML(m.code) +
+") — expired " + escapeHTML(m.expiry)
+).join("<br>");
+html += "</div>";
+}
+
+if (expiring.length) {
+html += '<div class="notice notice-yellow"><strong>Expiring within 3 months</strong><br>';
+html += expiring.map(m =>
+escapeHTML(m.name) + " (" + escapeHTML(m.code) +
+") — expiry: " + escapeHTML(m.expiry)
+).join("<br>");
+html += "</div>";
+}
+
+if (low.length) {
+html += '<div class="notice notice-yellow"><strong>Low-stock medicines (20 units or fewer total)</strong><br>';
+html += low.map(code =>
+escapeHTML(code) + " — " + totals[code] + " units"
+).join("<br>");
+html += "</div>";
+}
+
+if (!html) {
+html = '<div class="notice notice-green">No current expiry or low-stock alerts.</div>';
+}
+
+panel.innerHTML = html;
+}
+
+function notifications() {
+render();
+message("Notifications updated. Check the alerts above.");
+}
+
+function addRequest() {
+const code = el("requestCode").value.trim();
+const qty = el("requestQty").value;
+const expiry = el("requestExpiry").value;
+
+if (!code || !validQty(qty, 1) || !expiry) {
+alert("Enter product code, requested quantity, and incoming expiry date.");
+return;
+}
+
+if (!inventory.findCode(code).length) {
+message("Product code not found. Add the medicine first.");
+return;
+}
+
+requests.push({
+code: code,
+qty: Number(qty),
+expiry: expiry
+});
+
+["requestCode", "requestQty", "requestExpiry"].forEach(id => {
+el(id).value = "";
+});
+
+message("Restock request added. Queue position: " + requests.length);
+}
+
+function processRequest() {
+if (!requests.length) {
+message("No pending restock requests.");
+return;
+}
+
+const req = requests.shift();
+const batches = inventory.findCode(req.code);
+
+if (!batches.length) {
+message("Medicine not found. Request removed.");
+return;
+}
+
+const sameBatch = inventory.findBatch(req.code, req.expiry);
+
+if (sameBatch) {
+sameBatch.qty += req.qty;
+} else {
+const original = batches[0];
+
+inventory.add(
+original.name,
+original.code,
+req.qty,
+original.price,
+req.expiry
+);
+}
+
+render();
+message(
+"Request processed: " + req.qty + " units of " +
+batches[0].name + ", expiry " + req.expiry + "."
+);
+}
+
+function viewRequests() {
+if (!requests.length) {
+message("No pending restock requests.");
+return;
+}
+
+message("PENDING RESTOCK REQUESTS\n" + requests.map((r, i) =>
+(i + 1) + ". Code: " + r.code +
+" | Quantity: " + r.qty +
+" | Incoming expiry: " + r.expiry
+).join("\n"));
+}
+
+function clearOutput() {
+message("");
+}
+
+render();
+</script>
+
+</body>
+</html>
